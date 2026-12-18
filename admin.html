@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>آمار بازدید | کلینیک موسوی</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+body{font-family:"Vazirmatn",Tahoma,sans-serif;background:#faf6ea;color:#17352a;margin:0;padding:24px 16px;line-height:1.9}
+.wrap{max-width:720px;margin:auto}
+.card{background:rgba(255,255,255,.8);border:1.5px solid #e7dfc8;border-radius:24px;padding:24px;box-shadow:0 18px 45px rgba(7,57,42,.13);margin-bottom:18px}
+h1{font-size:24px;color:#07392a;margin:0 0 6px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center}
+.nums b{font-size:34px;color:#8a6508;display:block;line-height:1.4}
+.nums span{color:#5d6f66;font-size:14px}
+input{font:inherit;font-size:22px;text-align:center;letter-spacing:6px;padding:12px;border:1.5px solid #e7dfc8;border-radius:16px;width:180px}
+button{font:inherit;font-weight:800;background:linear-gradient(135deg,#f4d67c,#e9c35c);border:0;border-radius:999px;padding:12px 30px;cursor:pointer;color:#3d2f05}
+.row{display:flex;align-items:center;gap:10px;font-size:14px;margin:7px 0}
+.row .d{width:118px;flex:none;color:#5d6f66}
+.bar{height:18px;background:linear-gradient(90deg,#e9c35c,#12947c);border-radius:9px;min-width:2px}
+.row .v{font-weight:800}
+#gate{text-align:center}
+.err{color:#b03a2e;min-height:28px}
+small{color:#5d6f66}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="gate">
+    <h1>آمار بازدید سایت کلینیک موسوی</h1>
+    <p>رمز رو وارد کن</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <p class="err" id="err"></p>
+    <button id="go">نمایش آمار</button>
+  </div>
+  <div id="stats" hidden>
+    <div class="card">
+      <h1>بازدید سایت</h1>
+      <div class="nums">
+        <div><b id="today">…</b><span>امروز</span></div>
+        <div><b id="yesterday">…</b><span>دیروز</span></div>
+        <div><b id="total">…</b><span>مجموع کل</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h1 style="font-size:19px">۱۴ روز اخیر</h1>
+      <div id="chart"></div>
+      <small>هر بازدیدکننده در هر روز فقط یک بار شمرده می‌شه؛ رفرش کردن صفحه عدد رو زیاد نمی‌کنه.</small>
+    </div>
+  </div>
+</div>
+<script>
+var NS='clinicmousavi-y37bg6c8ud', PIN='2204';
+function fa(n){return Number(n).toLocaleString('fa-IR')}
+function dayStr(offset){
+  var d=new Date(Date.now()-offset*864e5);
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function get(name){
+  return fetch('https://abacus.jasoncameron.dev/get/'+NS+'/'+name)
+    .then(function(r){return r.ok?r.json():{value:0}})
+    .then(function(j){return j.value||0}).catch(function(){return 0});
+}
+function load(){
+  document.getElementById('gate').hidden=true;
+  document.getElementById('stats').hidden=false;
+  var days=[];for(var i=13;i>=0;i--)days.push(dayStr(i));
+  Promise.all(days.map(function(d){return get('d-'+d)}).concat([get('total')])).then(function(vals){
+    var total=vals.pop(), max=Math.max.apply(null,vals.concat([1]));
+    document.getElementById('today').textContent=fa(vals[13]);
+    document.getElementById('yesterday').textContent=fa(vals[12]);
+    document.getElementById('total').textContent=fa(total);
+    document.getElementById('chart').innerHTML=days.map(function(d,i){
+      var label=new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',month:'long',day:'numeric'}).format(new Date(d+'T12:00:00'));
+      return '<div class="row"><span class="d">'+label+'</span><div class="bar" style="width:'+Math.round(vals[i]/max*55)+'%"></div><span class="v">'+fa(vals[i])+'</span></div>';
+    }).join('');
+  });
+}
+document.getElementById('go').addEventListener('click',function(){
+  if(document.getElementById('pin').value===PIN){sessionStorage.setItem('cm-admin','1');load();}
+  else document.getElementById('err').textContent='رمز اشتباهه';
+});
+document.getElementById('pin').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('go').click();});
+if(sessionStorage.getItem('cm-admin')==='1')load();
+</script>
+</body>
+</html>
